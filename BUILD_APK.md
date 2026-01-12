@@ -232,3 +232,4 @@ npm run build:android:prod
 - [Настройка Android](https://docs.expo.dev/workflow/android-studio/)
 - [Публикация в Google Play](https://docs.expo.dev/submit/android/)
 
+

@@ -33,14 +33,13 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.ico"
+      "favicon": "./assets/icon.png"
     },
     "scheme": "diet-app",
     "extra": {
       "eas": {
-        "projectId": ""
+        "projectId": "cadb0d77-8693-4ce5-b15c-5439267df3e0"
       }
     }
   }
 }
-

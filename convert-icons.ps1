@@ -78,3 +78,4 @@ Write-Host "  - icon.png (1024x1024)" -ForegroundColor White
 Write-Host "  - adaptive-icon.png (1024x1024)" -ForegroundColor White
 Write-Host "  - splash.png (рекомендуется 1284x2778)" -ForegroundColor White
 
+

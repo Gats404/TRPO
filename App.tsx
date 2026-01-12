@@ -26,7 +26,8 @@ import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import { ThemeProvider } from './src/context/ThemeContext';
 import { AppProvider, useApp } from './src/context/AppContext';
-import { initDatabase } from './src/database/database';
+import { initDatabase, clearAllUsers } from './src/database/database';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -130,10 +131,26 @@ export default function App() {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    // Инициализируем базу данных при запуске приложения
-    initDatabase()
-      .then(() => setIsReady(true))
-      .catch(console.error);
+    // Сбрасываем регистрацию и инициализируем базу данных при запуске приложения
+    const resetAndInit = async () => {
+      try {
+        // Очищаем всех пользователей из базы данных
+        await clearAllUsers();
+        // Очищаем сохраненную сессию из AsyncStorage
+        await AsyncStorage.removeItem('currentUserId');
+        console.log('Регистрация сброшена - можно регистрироваться заново');
+        
+        // Инициализируем базу данных
+        await initDatabase();
+        setIsReady(true);
+      } catch (error) {
+        console.error('Ошибка сброса регистрации или инициализации базы данных:', error);
+        // Устанавливаем isReady в true даже при ошибке, чтобы приложение загрузилось
+        setIsReady(true);
+      }
+    };
+    
+    resetAndInit();
   }, []);
 
   if (!isReady) {

@@ -90,6 +90,10 @@ interface AppContextType {
   addFoodItem: (item: FoodItem) => void;
   removeFoodItem: (id: string) => void;
   getDailyCalories: (date: string) => number;
+  getDailyProtein: (date: string) => number;
+  getDailyCarbs: (date: string) => number;
+  getDailyFats: (date: string) => number;
+  getMealItems: (date: string, mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack') => FoodItem[];
   
   // Общество
   posts: Post[];
@@ -278,6 +282,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       .filter(item => item.date === date)
       .reduce((sum, item) => sum + item.calories, 0);
   };
+
+  const getDailyProtein = (date: string) => {
+    return foodItems
+      .filter(item => item.date === date)
+      .reduce((sum, item) => sum + item.protein, 0);
+  };
+
+  const getDailyCarbs = (date: string) => {
+    return foodItems
+      .filter(item => item.date === date)
+      .reduce((sum, item) => sum + item.carbs, 0);
+  };
+
+  const getDailyFats = (date: string) => {
+    return foodItems
+      .filter(item => item.date === date)
+      .reduce((sum, item) => sum + item.fats, 0);
+  };
+
+  const getMealItems = (date: string, mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack') => {
+    return foodItems.filter(item => item.date === date && item.mealType === mealType);
+  };
   
   const addPost = (post: Omit<Post, 'id' | 'likes' | 'comments' | 'isLiked'>) => {
     const newPost: Post = {
@@ -399,6 +425,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addFoodItem,
         removeFoodItem,
         getDailyCalories,
+        getDailyProtein,
+        getDailyCarbs,
+        getDailyFats,
+        getMealItems,
         posts,
         addPost,
         deletePost,

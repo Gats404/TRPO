@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   SafeAreaView,
+  Alert,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useApp } from '../context/AppContext';
@@ -19,24 +20,53 @@ type NavigationProp = StackNavigationProp<RootStackParamList>;
 
 const DiaryScreen = () => {
   const { theme } = useTheme();
-  const { foodItems, getDailyCalories, dailyCaloriesGoal } = useApp();
+  const { 
+    foodItems, 
+    getDailyCalories, 
+    getDailyProtein,
+    getDailyCarbs,
+    getDailyFats,
+    getMealItems,
+    removeFoodItem,
+    dailyCaloriesGoal,
+    dailyProteinGoal,
+    dailyCarbsGoal,
+    dailyFatsGoal
+  } = useApp();
   const navigation = useNavigation<NavigationProp>();
   const [selectedDay, setSelectedDay] = useState('Вт');
+  const [expandedMeals, setExpandedMeals] = useState<Record<string, boolean>>({});
   
   const today = new Date().toISOString().split('T')[0];
   const calories = getDailyCalories(today);
-  const todayFoods = foodItems.filter(item => item.date === today);
+  const protein = getDailyProtein(today);
+  const carbs = getDailyCarbs(today);
+  const fats = getDailyFats(today);
   
-  const getMealCalories = (mealType: string) => {
-    const mealTypeMap: Record<string, 'breakfast' | 'lunch' | 'dinner' | 'snack'> = {
-      'Завтрак': 'breakfast',
-      'Обед': 'lunch',
-      'Ужин': 'dinner',
-      'Перекус/Другое': 'snack',
+  const mealTypeMap: Record<string, 'breakfast' | 'lunch' | 'dinner' | 'snack'> = {
+    'Завтрак': 'breakfast',
+    'Обед': 'lunch',
+    'Ужин': 'dinner',
+    'Перекус/Другое': 'snack',
+  };
+
+  const getMealStats = (mealType: string) => {
+    const type = mealTypeMap[mealType];
+    const items = getMealItems(today, type);
+    return {
+      calories: items.reduce((sum, item) => sum + item.calories, 0),
+      protein: items.reduce((sum, item) => sum + item.protein, 0),
+      carbs: items.reduce((sum, item) => sum + item.carbs, 0),
+      fats: items.reduce((sum, item) => sum + item.fats, 0),
+      items,
     };
-    return todayFoods
-      .filter(item => item.mealType === mealTypeMap[mealType])
-      .reduce((sum, item) => sum + item.calories, 0);
+  };
+
+  const toggleMeal = (mealName: string) => {
+    setExpandedMeals(prev => ({
+      ...prev,
+      [mealName]: !prev[mealName],
+    }));
   };
 
   const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -128,26 +158,31 @@ const DiaryScreen = () => {
           </TouchableOpacity>
           <View style={styles.nutrientsRow}>
             <View style={styles.nutrientItem}>
-              <Text style={[styles.nutrientLabel, { color: theme.textSecondary }]}>Жиры</Text>
-              <Text style={[styles.nutrientValue, { color: theme.text }]}>-</Text>
-            </View>
-            <View style={styles.nutrientItem}>
-              <Text style={[styles.nutrientLabel, { color: theme.textSecondary }]}>Углев</Text>
-              <Text style={[styles.nutrientValue, { color: theme.text }]}>-</Text>
-            </View>
-            <View style={styles.nutrientItem}>
-              <Text style={[styles.nutrientLabel, { color: theme.textSecondary }]}>Белк</Text>
-              <Text style={[styles.nutrientValue, { color: theme.text }]}>-</Text>
-            </View>
-            <View style={styles.nutrientItem}>
-              <Text style={[styles.nutrientLabel, { color: theme.textSecondary }]}>РСК</Text>
-              <Text style={[styles.nutrientValue, { color: theme.text }]}>-</Text>
-            </View>
-            <View style={styles.nutrientItem}>
               <Text style={[styles.nutrientLabel, { color: theme.textSecondary }]}>Калории</Text>
-              <Text style={[styles.nutrientValue, { color: theme.text }]}>{calories}</Text>
+              <Text style={[styles.nutrientValue, { color: theme.text }]}>{Math.round(calories)}</Text>
               <Text style={[styles.nutrientGoal, { color: theme.textSecondary }]}>
                 / {dailyCaloriesGoal}
+              </Text>
+            </View>
+            <View style={styles.nutrientItem}>
+              <Text style={[styles.nutrientLabel, { color: theme.textSecondary }]}>Белки</Text>
+              <Text style={[styles.nutrientValue, { color: theme.text }]}>{Math.round(protein)}</Text>
+              <Text style={[styles.nutrientGoal, { color: theme.textSecondary }]}>
+                / {dailyProteinGoal}г
+              </Text>
+            </View>
+            <View style={styles.nutrientItem}>
+              <Text style={[styles.nutrientLabel, { color: theme.textSecondary }]}>Углеводы</Text>
+              <Text style={[styles.nutrientValue, { color: theme.text }]}>{Math.round(carbs)}</Text>
+              <Text style={[styles.nutrientGoal, { color: theme.textSecondary }]}>
+                / {dailyCarbsGoal}г
+              </Text>
+            </View>
+            <View style={styles.nutrientItem}>
+              <Text style={[styles.nutrientLabel, { color: theme.textSecondary }]}>Жиры</Text>
+              <Text style={[styles.nutrientValue, { color: theme.text }]}>{Math.round(fats)}</Text>
+              <Text style={[styles.nutrientGoal, { color: theme.textSecondary }]}>
+                / {dailyFatsGoal}г
               </Text>
             </View>
           </View>
@@ -155,31 +190,112 @@ const DiaryScreen = () => {
 
         {/* Meals */}
         <View style={styles.section}>
-          {meals.map((meal) => (
-            <TouchableOpacity
-              key={meal.id}
-              style={[styles.mealCard, { backgroundColor: theme.surface }]}
-              onPress={() => navigation.navigate('FoodSearch', { mealType: meal.name })}
-            >
-              <View style={styles.mealLeft}>
-                <Ionicons name={meal.icon as any} size={24} color={meal.color} />
-                <View>
-                  <Text style={[styles.mealName, { color: theme.text }]}>{meal.name}</Text>
-                  {getMealCalories(meal.name) > 0 && (
-                    <Text style={[styles.mealCalories, { color: theme.textSecondary }]}>
-                      {getMealCalories(meal.name)} ккал
-                    </Text>
-                  )}
+          {meals.map((meal) => {
+            const stats = getMealStats(meal.name);
+            const isExpanded = expandedMeals[meal.name];
+            
+            return (
+              <View key={meal.id} style={[styles.mealCard, { backgroundColor: theme.surface }]}>
+                <View style={styles.mealHeader}>
+                  <TouchableOpacity
+                    style={styles.mealHeaderContent}
+                    onPress={() => {
+                      if (stats.items.length > 0) {
+                        toggleMeal(meal.name);
+                      } else {
+                        navigation.navigate('FoodSearch', { mealType: meal.name });
+                      }
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.mealLeft}>
+                      <Ionicons name={meal.icon as any} size={24} color={meal.color} />
+                      <View style={styles.mealInfo}>
+                        <Text style={[styles.mealName, { color: theme.text }]}>{meal.name}</Text>
+                        {stats.items.length > 0 && (
+                          <View style={styles.mealStatsRow}>
+                            <Text style={[styles.mealStat, { color: theme.textSecondary }]}>
+                              {Math.round(stats.calories)} ккал
+                            </Text>
+                            <Text style={[styles.mealStat, { color: theme.textSecondary }]}>
+                              Б: {Math.round(stats.protein)}г
+                            </Text>
+                            <Text style={[styles.mealStat, { color: theme.textSecondary }]}>
+                              У: {Math.round(stats.carbs)}г
+                            </Text>
+                            <Text style={[styles.mealStat, { color: theme.textSecondary }]}>
+                              Ж: {Math.round(stats.fats)}г
+                            </Text>
+                          </View>
+                        )}
+                        {stats.items.length === 0 && (
+                          <Text style={[styles.emptyMealText, { color: theme.textSecondary }]}>
+                            Нажмите, чтобы добавить еду
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                    <View style={styles.mealRight}>
+                      {stats.items.length > 0 && (
+                        <Ionicons 
+                          name={isExpanded ? 'chevron-up' : 'chevron-down'} 
+                          size={20} 
+                          color={theme.textSecondary} 
+                        />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.addButton, { backgroundColor: theme.primary }]}
+                    onPress={() => navigation.navigate('FoodSearch', { mealType: meal.name })}
+                  >
+                    <Text style={styles.addButtonText}>+</Text>
+                  </TouchableOpacity>
                 </View>
+
+                {/* Список продуктов */}
+                {isExpanded && stats.items.length > 0 && (
+                  <View style={styles.mealItemsList}>
+                    {stats.items.map((item) => (
+                      <View 
+                        key={item.id} 
+                        style={[styles.foodItemRow, { borderBottomColor: theme.surfaceSecondary }]}
+                      >
+                        <View style={styles.foodItemInfo}>
+                          <Text style={[styles.foodItemName, { color: theme.text }]}>
+                            {item.name}
+                          </Text>
+                          <Text style={[styles.foodItemDetails, { color: theme.textSecondary }]}>
+                            {item.weight}г • {Math.round(item.calories)} ккал • 
+                            Б: {Math.round(item.protein)}г • У: {Math.round(item.carbs)}г • Ж: {Math.round(item.fats)}г
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          onPress={() => {
+                            Alert.alert(
+                              'Удалить продукт',
+                              `Удалить "${item.name}" из ${meal.name}?`,
+                              [
+                                { text: 'Отмена', style: 'cancel' },
+                                { 
+                                  text: 'Удалить', 
+                                  style: 'destructive',
+                                  onPress: () => removeFoodItem(item.id)
+                                },
+                              ]
+                            );
+                          }}
+                          style={styles.deleteButton}
+                        >
+                          <Ionicons name="close-circle" size={24} color="#ff4444" />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
-              <TouchableOpacity
-                style={[styles.addButton, { backgroundColor: theme.primary }]}
-                onPress={() => navigation.navigate('FoodSearch', { mealType: meal.name })}
-              >
-                <Text style={styles.addButtonText}>+</Text>
-              </TouchableOpacity>
-            </TouchableOpacity>
-          ))}
+            );
+          })}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -311,25 +427,80 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   mealCard: {
+    borderRadius: 12,
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
+  mealHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
-    borderRadius: 12,
-    marginBottom: 12,
+    gap: 8,
+  },
+  mealHeaderContent: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  emptyMealText: {
+    fontSize: 12,
+    marginTop: 4,
+    fontStyle: 'italic',
   },
   mealLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    flex: 1,
+  },
+  mealInfo: {
+    flex: 1,
   },
   mealName: {
     fontSize: 16,
     fontWeight: '500',
   },
-  mealCalories: {
-    fontSize: 12,
+  mealStatsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     marginTop: 4,
+  },
+  mealStat: {
+    fontSize: 12,
+  },
+  mealRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  mealItemsList: {
+    borderTopWidth: 1,
+    borderTopColor: '#333',
+  },
+  foodItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  foodItemInfo: {
+    flex: 1,
+  },
+  foodItemName: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 4,
+  },
+  foodItemDetails: {
+    fontSize: 12,
+  },
+  deleteButton: {
+    padding: 4,
   },
   nutrientGoal: {
     fontSize: 12,

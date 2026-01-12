@@ -54,3 +54,4 @@ Write-Host ""
 Write-Host "Сборка запущена! Дождитесь завершения." -ForegroundColor Green
 Write-Host "После завершения вы получите ссылку для скачивания APK." -ForegroundColor Yellow
 
+
